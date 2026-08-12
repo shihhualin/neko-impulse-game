@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>喵喵衝動控制大考驗 🐾 - Kawaii Impulse Control Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #fdf6e7;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .pixel-corners {
+            box-shadow: 
+                0 -4px 0 #3d271d,
+                0 4px 0 #3d271d,
+                -4px 0 0 #3d271d,
+                4px 0 0 #3d271d;
+        }
+        .btn-retro {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 #2a1810;
+        }
+        .btn-retro:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #2a1810;
+        }
+        .touch-circle {
+            transition: transform 0.1s ease, filter 0.1s ease;
+        }
+        .touch-circle:active {
+            transform: scale(0.92);
+            filter: brightness(1.1);
+        }
+        /* Hide scrollbars for iframe embed aesthetics */
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col items-center justify-between p-2 sm:p-4 overflow-x-hidden">
+
+    <!-- Top Header -->
+    <header id="headerBar" class="w-full max-w-2xl flex items-center justify-between bg-amber-100 border-4 border-amber-900 rounded-2xl p-3 shadow-md mb-2">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">🐱</span>
+            <div>
+                <h1 class="font-bold text-lg sm:text-xl text-amber-950 tracking-wider">喵喵衝動控制大考驗</h1>
+                <p class="text-xs text-amber-700">Go/No-Go 認知控制訓練</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="soundToggleBtn" onclick="toggleAudio()" class="bg-amber-200 hover:bg-amber-300 text-amber-900 text-xs font-bold py-2 px-3 rounded-xl border-2 border-amber-800 flex items-center gap-1">
+                <span id="soundIcon">🔊</span> <span id="soundText" class="hidden sm:inline">音效開</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-2xl flex-1 flex flex-col items-center justify-center relative">
+        
+        <!-- Screen 1: Start & Level Selection View -->
+        <section id="menuScreen" class="w-full bg-white border-4 border-amber-900 rounded-3xl p-4 sm:p-6 shadow-xl text-center flex flex-col items-center">
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-4 w-full text-left text-xs sm:text-sm text-amber-900 space-y-1.5">
+                <p class="font-bold text-amber-950 text-center text-base mb-1">🎮 遊戲玩法與規則指南</p>
+                <div class="grid grid-cols-3 gap-2 text-center my-2">
+                    <div class="bg-emerald-100 border border-emerald-300 p-2 rounded-xl">
+                        <div class="font-bold text-emerald-800">🐭 老鼠 (Go)</div>
+                        <div class="text-xs text-emerald-700">按【右圈】前進</div>
+                    </div>
+                    <div class="bg-rose-100 border border-rose-300 p-2 rounded-xl">
+                        <div class="font-bold text-rose-800">🐶 小狗 (Back)</div>
+                        <div class="text-xs text-rose-700">按【左圈】後退</div>
+                    </div>
+                    <div class="bg-amber-100 border border-amber-300 p-2 rounded-xl">
+                        <div class="font-bold text-amber-800">🐟 雜物 (No-Go)</div>
+                        <div class="text-xs text-amber-700">【忍住】不做反應</div>
+                    </div>
+                </div>
+                <p class="text-gray-600 text-center text-xs">鍵盤操作：左箭頭/A (後退) | 右箭頭/D (前進) | 雜物請完全勿按！</p>
+            </div>
+
+            <!-- Level Selector Grid -->
+            <h2 class="font-bold text-amber-950 text-md mb-2">請選擇訓練關卡 (1~10 關)</h2>
+            <div id="levelGrid" class="grid grid-cols-5 gap-2 w-full mb-4">
+                <!-- Javascript dynamic generation -->
+            </div>
+
+            <!-- Level Info Card -->
+            <div id="levelDetailCard" class="bg-amber-100 border-2 border-amber-800 rounded-2xl p-3 w-full mb-4 text-xs sm:text-sm text-amber-900">
+                <!-- JS populated -->
+            </div>
+
+            <button onclick="startGame()" class="btn-retro bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg py-3 px-8 rounded-2xl border-4 border-amber-950 w-full sm:w-2/3 tracking-widest">
+                🚀 開始挑戰關卡
+            </button>
+        </section>
+
+        <!-- Screen 2: Game Canvas View -->
+        <section id="gameScreen" class="w-full hidden flex-col items-center">
+            <!-- HUD Info Bar -->
+            <div class="w-full flex items-center justify-between bg-amber-900 text-amber-100 px-4 py-2 rounded-t-2xl border-x-4 border-t-4 border-amber-950 text-xs sm:text-sm font-bold">
+                <div id="hudLevel">關卡 1</div>
+                <div id="hudTimer" class="pixel-font text-amber-300">30s</div>
+                <div id="hudScore">得分: 0</div>
+            </div>
+
+            <!-- Game Canvas Container -->
+            <div class="relative w-full bg-sky-100 border-x-4 border-b-4 border-amber-950 rounded-b-2xl overflow-hidden shadow-inner flex flex-col items-center">
+                <canvas id="gameCanvas" width="600" height="320" class="w-full h-auto block"></canvas>
+                
+                <!-- On-screen Cue Popup Message -->
+                <div id="feedbackText" class="absolute top-4 font-black text-2xl transition-all duration-200 pointer-events-none opacity-0 scale-75">
+                    <!-- Dynamic Popup like Perfect / Oops -->
+                </div>
+            </div>
+
+            <!-- Touch / Click Controls Bar -->
+            <div class="w-full grid grid-cols-2 gap-4 mt-4 px-2">
+                <!-- Backward Circle Button (Dog) -->
+                <button id="btnLeft" onmousedown="handleAction('BACKWARD')" ontouchstart="handleAction('BACKWARD', event)"
+                    class="touch-circle bg-gradient-to-b from-rose-400 to-rose-600 text-white border-4 border-amber-950 rounded-3xl p-4 flex flex-col items-center justify-center shadow-lg active:scale-95">
+                    <span class="text-3xl sm:text-4xl">⬅️</span>
+                    <span class="font-bold text-sm sm:text-base mt-1">後退 (小狗)</span>
+                    <span class="text-[10px] opacity-80">[ Key A / ← ]</span>
+                </button>
+
+                <!-- Forward Circle Button (Mouse) -->
+                <button id="btnRight" onmousedown="handleAction('FORWARD')" ontouchstart="handleAction('FORWARD', event)"
+                    class="touch-circle bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-4 border-amber-950 rounded-3xl p-4 flex flex-col items-center justify-center shadow-lg active:scale-95">
+                    <span class="text-3xl sm:text-4xl">➡️</span>
+                    <span class="font-bold text-sm sm:text-base mt-1">前進 (老鼠)</span>
+                    <span class="text-[10px] opacity-80">[ Key D / → ]</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Screen 3: Results & Cognitive Analytics Screen -->
+        <section id="resultScreen" class="w-full hidden bg-white border-4 border-amber-900 rounded-3xl p-5 shadow-2xl text-center flex-col items-center">
+            <h2 class="text-2xl font-black text-amber-950 mb-1">📊 認知控制訓練報告</h2>
+            <p id="resultBadge" class="text-sm font-bold text-emerald-600 mb-4 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 inline-block">
+                【衝動控制大師】
+            </p>
+
+            <!-- Metrics Dashboard -->
+            <div class="grid grid-cols-2 gap-3 w-full mb-4 text-left">
+                <div class="bg-emerald-50 border-2 border-emerald-200 p-3 rounded-2xl">
+                    <div class="text-xs text-emerald-700 font-bold">衝動抑制率 (No-Go)</div>
+                    <div id="resNoGoAcc" class="text-xl sm:text-2xl font-black text-emerald-800">100%</div>
+                    <div class="text-[10px] text-emerald-600">干擾物成功忍住不按</div>
+                </div>
+
+                <div class="bg-sky-50 border-2 border-sky-200 p-3 rounded-2xl">
+                    <div class="text-xs text-sky-700 font-bold">反應準確率 (Go)</div>
+                    <div id="resGoAcc" class="text-xl sm:text-2xl font-black text-sky-800">95%</div>
+                    <div class="text-[10px] text-sky-600">老鼠/小狗正確判斷</div>
+                </div>
+
+                <div class="bg-amber-50 border-2 border-amber-200 p-3 rounded-2xl">
+                    <div class="text-xs text-amber-700 font-bold">平均反應時間</div>
+                    <div id="resAvgRt" class="text-xl sm:text-2xl font-black text-amber-800">420 ms</div>
+                    <div class="text-[10px] text-amber-600">正確反應平均耗時</div>
+                </div>
+
+                <div class="bg-rose-50 border-2 border-rose-200 p-3 rounded-2xl">
+                    <div class="text-xs text-rose-700 font-bold">失誤紀錄</div>
+                    <div id="resErrors" class="text-xl sm:text-2xl font-black text-rose-800">0 次</div>
+                    <div id="resErrorDetail" class="text-[10px] text-rose-600">衝動誤觸 0 / 漏報 0</div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 w-full">
+                <button onclick="showMenu()" class="btn-retro flex-1 bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold py-3 rounded-2xl border-4 border-amber-950 text-sm">
+                    🏠 關卡選單
+                </button>
+                <button id="nextLevelBtn" onclick="nextLevel()" class="btn-retro flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-2xl border-4 border-amber-950 text-sm">
+                    ▶️ 下一關卡
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-2 text-center text-xs text-amber-800 font-bold opacity-75">
+        Kawaii Pixel Impulse Control Trainer &copy; 2026
+    </footer>
+
+    <script>
+        /* --- Web Audio API Synthesizer --- */
+        let audioCtx = null;
+        let isAudioMuted = false;
+        let bgmInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            isAudioMuted = !isAudioMuted;
+            document.getElementById('soundIcon').innerText = isAudioMuted ? '🔇' : '🔊';
+            document.getElementById('soundText').innerText = isAudioMuted ? '靜音' : '音效開';
+            if (isAudioMuted) {
+                stopBGM();
+            } else if (gameState.active) {
+                startBGM();
+            }
+        }
+
+        function playSound(type) {
+            if (isAudioMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'pop') {
+                // Stimulus appear sound
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'success') {
+                // Positive chime
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.05);
+                    osc.stop(now + idx * 0.05 + 0.2);
+                });
+            } else if (type === 'error') {
+                // Warning horn/buzzer sound for mistakes
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        // Lightweight synthesized background music
+        function startBGM() {
+            if (bgmInterval || isAudioMuted) return;
+            initAudio();
+            const melody = [261.63, 329.63, 392.00, 329.63, 349.23, 440.00, 392.00, 329.63];
+            let noteIdx = 0;
+
+            bgmInterval = setInterval(() => {
+                if (isAudioMuted || !gameState.active) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = melody[noteIdx % melody.length];
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.35);
+                noteIdx++;
+            }, 400);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        /* --- Level Configurations (1 to 10 Levels) --- */
+        const LEVEL_CONFIGS = [
+            { level: 1, duration: 30,  timeLimit: 2200, isi: 1800, distractorRate: 0.20, name: "新手貓咪試煉" },
+            { level: 2, duration: 45,  timeLimit: 1900, isi: 1600, distractorRate: 0.25, name: "公園小散步" },
+            { level: 3, duration: 60,  timeLimit: 1600, isi: 1400, distractorRate: 0.30, name: "專注力養成" },
+            { level: 4, duration: 75,  timeLimit: 1400, isi: 1200, distractorRate: 0.35, name: "敏捷反映" },
+            { level: 5, duration: 90,  timeLimit: 1200, isi: 1100, distractorRate: 0.40, name: "干擾干涉" },
+            { level: 6, duration: 120, timeLimit: 1000, isi: 1000, distractorRate: 0.45, name: "冷靜大考驗" },
+            { level: 7, duration: 150, timeLimit: 850,  isi: 900,  distractorRate: 0.50, name: "高手集中營" },
+            { level: 8, duration: 180, timeLimit: 750,  isi: 800,  distractorRate: 0.55, name: "極限衝動控制" },
+            { level: 9, duration: 240, timeLimit: 650,  isi: 750,  distractorRate: 0.60, name: "影之忍貓訓練" },
+            { level: 10, duration: 300, timeLimit: 550, isi: 700,  distractorRate: 0.65, name: "神級衝動控制大師" }
+        ];
+
+        let selectedLevelIdx = 0;
+
+        // Game state variables
+        let gameState = {
+            active: false,
+            currentLevel: 1,
+            score: 0,
+            timeLeft: 30,
+            timerId: null,
+            stimulusTimerId: null,
+            currentStimulus: null, // { type: 'MOUSE'|'DOG'|'DISTRACTOR', name: string, startTime: number, responded: bool }
+            stats: {
+                goCount: 0,
+                goCorrect: 0,
+                noGoCount: 0,
+                noGoCorrect: 0,
+                reactionTimes: [],
+                commissionErrors: 0, // Clicked when shouldn't (No-Go error)
+                omissionErrors: 0    // Missed Go stimulus
+            }
+        };
+
+        /* --- Pixel Art Canvas Graphics Rendering --- */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        let catAnimFrame = 0;
+        let catAction = 'IDLE'; // IDLE, FORWARD, BACKWARD
+        let catActionTimer = 0;
+
+        function drawPixelRect(x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        }
+
+        // Procedural Cute Cat Drawer
+        function drawKawaiiCat(x, y, action) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            let bodyOffsetY = (catAnimFrame % 2 === 0) ? 0 : -2;
+            if (action === 'FORWARD') ctx.translate(15, 0);
+            if (action === 'BACKWARD') ctx.translate(-15, 0);
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            ctx.beginPath();
+            ctx.ellipse(30, 62, 25, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orange Cute Cat Colors
+            const mainColor = '#ff9f43';
+            const darkColor = '#ee5253';
+            const whiteColor = '#ffffff';
+
+            // Cat Body
+            drawPixelRect(12, 28 + bodyOffsetY, 36, 30, mainColor);
+            drawPixelRect(18, 35 + bodyOffsetY, 24, 20, whiteColor);
+
+            // Head
+            drawPixelRect(10, 10 + bodyOffsetY, 40, 24, mainColor);
+
+            // Ears
+            drawPixelRect(12, 2 + bodyOffsetY, 10, 10, mainColor);
+            drawPixelRect(14, 4 + bodyOffsetY, 6, 6, darkColor);
+
+            drawPixelRect(38, 2 + bodyOffsetY, 10, 10, mainColor);
+            drawPixelRect(40, 4 + bodyOffsetY, 6, 6, darkColor);
+
+            // Eyes (Cute large pixels)
+            drawPixelRect(18, 18 + bodyOffsetY, 6, 8, '#2d3436');
+            drawPixelRect(36, 18 + bodyOffsetY, 6, 8, '#2d3436');
+            drawPixelRect(20, 19 + bodyOffsetY, 2, 3, '#ffffff');
+            drawPixelRect(38, 19 + bodyOffsetY, 2, 3, '#ffffff');
+
+            // Blushing cheeks
+            drawPixelRect(14, 24 + bodyOffsetY, 6, 3, '#ff7675');
+            drawPixelRect(40, 24 + bodyOffsetY, 6, 3, '#ff7675');
+
+            // Mouth & Nose
+            drawPixelRect(28, 22 + bodyOffsetY, 4, 3, darkColor);
+
+            // Whiskers
+            drawPixelRect(2, 20 + bodyOffsetY, 7, 2, '#2d3436');
+            drawPixelRect(2, 25 + bodyOffsetY, 7, 2, '#2d3436');
+            drawPixelRect(51, 20 + bodyOffsetY, 7, 2, '#2d3436');
+            drawPixelRect(51, 25 + bodyOffsetY, 7, 2, '#2d3436');
+
+            // Tail
+            drawPixelRect(46, 38 + bodyOffsetY, 12, 6, mainColor);
+            drawPixelRect(54, 30 + bodyOffsetY, 6, 10, mainColor);
+
+            // Paws
+            drawPixelRect(16, 56, 10, 6, whiteColor);
+            drawPixelRect(34, 56, 10, 6, whiteColor);
+
+            ctx.restore();
+        }
+
+        // Procedural Target / Item Drawer
+        function drawStimulus(type, itemName, x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Draw Item Background Card Frame
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#3d271d';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(-45, -45, 90, 90, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            if (type === 'MOUSE') {
+                // Cute Gray Mouse (GO FORWARD)
+                drawPixelRect(-20, -10, 35, 25, '#a4b0be'); // Body
+                drawPixelRect(-28, -15, 14, 14, '#ff7675'); // Ear
+                drawPixelRect(-15, -5, 5, 5, '#2f3542');    // Eye
+                drawPixelRect(15, 5, 15, 3, '#ff7675');    // Tail
+                // Label
+                ctx.fillStyle = '#10b981';
+                ctx.font = 'bold 12px "Zen Maru Gothic"';
+                ctx.textAlign = 'center';
+                ctx.fillText('🐭 老鼠 [前進]', 0, 32);
+            } else if (type === 'DOG') {
+                // Cute Brown Shiba Dog (GO BACKWARD)
+                drawPixelRect(-22, -18, 38, 32, '#e1b12c'); // Body
+                drawPixelRect(-22, -26, 10, 10, '#c23616'); // Ear Left
+                drawPixelRect(8, -26, 10, 10, '#c23616');   // Ear Right
+                drawPixelRect(-12, -8, 6, 6, '#2f3542');    // Eye Left
+                drawPixelRect(6, -8, 6, 6, '#2f3542');     // Eye Right
+                drawPixelRect(-4, 0, 8, 6, '#2f3542');      // Nose
+                // Label
+                ctx.fillStyle = '#f43f5e';
+                ctx.font = 'bold 12px "Zen Maru Gothic"';
+                ctx.textAlign = 'center';
+                ctx.fillText('🐶 小狗 [後退]', 0, 32);
+            } else {
+                // Distractors (NO-GO / HOLD)
+                ctx.font = '36px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                let emoji = '🐟';
+                if (itemName === '毛線球') emoji = '🧶';
+                if (itemName === '小黃瓜') emoji = '🥒';
+                if (itemName === '牛奶盒') emoji = '🥛';
+                if (itemName === '小鳥') emoji = '🐤';
+
+                ctx.fillText(emoji, 0, -6);
+
+                // Label
+                ctx.fillStyle = '#d97706';
+                ctx.font = 'bold 12px "Zen Maru Gothic"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`🛑 ${itemName} [勿按]`, 0, 32);
+            }
+
+            ctx.restore();
+        }
+
+        // Main Render Loop
+        function renderScene() {
+            // Background Environment (Pastel Grass & Sky)
+            ctx.fillStyle = '#e0f2fe'; // Sky
+            ctx.fillRect(0, 0, canvas.width, 180);
+
+            ctx.fillStyle = '#86efac'; // Grass
+            ctx.fillRect(0, 180, canvas.width, 140);
+
+            // Path Line
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(0, 230, canvas.width, 40);
+
+            // Distant Trees
+            for (let i = 20; i < canvas.width; i += 90) {
+                drawPixelRect(i, 140, 12, 40, '#78350f');
+                drawPixelRect(i - 14, 110, 40, 35, '#22c55e');
+            }
+
+            // Draw Cat (Player)
+            drawKawaiiCat(120, 180, catAction);
+
+            // Draw Active Stimulus Target
+            if (gameState.currentStimulus && !gameState.currentStimulus.responded) {
+                drawStimulus(
+                    gameState.currentStimulus.type,
+                    gameState.currentStimulus.name,
+                    420,
+                    190
+                );
+
+                // Draw Countdown Timer Bar under Target
+                const cfg = LEVEL_CONFIGS[selectedLevelIdx];
+                const elapsed = Date.now() - gameState.currentStimulus.startTime;
+                const remainingRatio = Math.max(0, 1 - (elapsed / cfg.timeLimit));
+
+                ctx.fillStyle = '#3d271d';
+                ctx.fillRect(360, 245, 120, 10);
+                ctx.fillStyle = remainingRatio > 0.3 ? '#10b981' : '#ef4444';
+                ctx.fillRect(362, 247, Math.round(116 * remainingRatio), 6);
+            }
+        }
+
+        /* --- Game Flow & Logic Functions --- */
+        function initLevelGrid() {
+            const grid = document.getElementById('levelGrid');
+            grid.innerHTML = '';
+            LEVEL_CONFIGS.forEach((cfg, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `p-2 rounded-xl border-2 font-bold text-xs flex flex-col items-center justify-center transition-all ${
+                    idx === selectedLevelIdx 
+                        ? 'bg-amber-400 border-amber-950 scale-105 shadow-md' 
+                        : 'bg-amber-100 border-amber-300 hover:bg-amber-200 text-amber-900'
+                }`;
+                btn.onclick = () => selectLevel(idx);
+                btn.innerHTML = `<span>L${cfg.level}</span><span class="text-[10px] opacity-75">${cfg.duration}s</span>`;
+                grid.appendChild(btn);
+            });
+            updateLevelDetailCard();
+        }
+
+        function selectLevel(idx) {
+            selectedLevelIdx = idx;
+            initLevelGrid();
+        }
+
+        function updateLevelDetailCard() {
+            const cfg = LEVEL_CONFIGS[selectedLevelIdx];
+            document.getElementById('levelDetailCard').innerHTML = `
+                <div class="flex justify-between items-center font-bold text-amber-950 mb-1">
+                    <span>關卡 ${cfg.level}：${cfg.name}</span>
+                    <span class="text-xs bg-amber-200 px-2 py-0.5 rounded-md">專注時長：${cfg.duration} 秒</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-[11px] text-amber-800 text-center">
+                    <div>反應時限：<b>${cfg.timeLimit}ms</b></div>
+                    <div>物體間隔：<b>${cfg.isi}ms</b></div>
+                    <div>干擾物比例：<b>${Math.round(cfg.distractorRate * 100)}%</b></div>
+                </div>
+            `;
+        }
+
+        function startGame() {
+            initAudio();
+            const cfg = LEVEL_CONFIGS[selectedLevelIdx];
+
+            // Reset game state
+            gameState = {
+                active: true,
+                currentLevel: cfg.level,
+                score: 0,
+                timeLeft: cfg.duration,
+                timerId: null,
+                stimulusTimerId: null,
+                currentStimulus: null,
+                stats: {
+                    goCount: 0,
+                    goCorrect: 0,
+                    noGoCount: 0,
+                    noGoCorrect: 0,
+                    reactionTimes: [],
+                    commissionErrors: 0,
+                    omissionErrors: 0
+                }
+            };
+
+            // UI Switch
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+
+            document.getElementById('hudLevel').innerText = `關卡 ${cfg.level}`;
+            document.getElementById('hudTimer').innerText = `${cfg.duration}s`;
+            document.getElementById('hudScore').innerText = `得分: 0`;
+
+            startBGM();
+
+            // Main Countdown Timer
+            gameState.timerId = setInterval(() => {
+                gameState.timeLeft--;
+                document.getElementById('hudTimer').innerText = `${gameState.timeLeft}s`;
+                if (gameState.timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+
+            // Schedule first stimulus
+            scheduleNextStimulus(500);
+
+            // Start Canvas animation tick
+            requestAnimationFrame(gameLoop);
+        }
+
+        function scheduleNextStimulus(delay) {
+            if (!gameState.active) return;
+            const cfg = LEVEL_CONFIGS[selectedLevelIdx];
+            
+            gameState.stimulusTimerId = setTimeout(() => {
+                if (!gameState.active) return;
+                spawnStimulus();
+            }, delay || cfg.isi);
+        }
+
+        function spawnStimulus() {
+            const cfg = LEVEL_CONFIGS[selectedLevelIdx];
+            const isDistractor = Math.random() < cfg.distractorRate;
+            
+            let type = 'MOUSE';
+            let name = '老鼠';
+
+            if (isDistractor) {
+                type = 'DISTRACTOR';
+                const distractors = ['小魚', '毛線球', '小黃瓜', '牛奶盒', '小鳥'];
+                name = distractors[Math.floor(Math.random() * distractors.length)];
+                gameState.stats.noGoCount++;
+            } else {
+                // 50% Mouse (Forward), 50% Dog (Backward)
+                if (Math.random() < 0.5) {
+                    type = 'MOUSE';
+                    name = '老鼠';
+                } else {
+                    type = 'DOG';
+                    name = '小狗';
+                }
+                gameState.stats.goCount++;
+            }
+
+            gameState.currentStimulus = {
+                type: type,
+                name: name,
+                startTime: Date.now(),
+                responded: false
+            };
+
+            playSound('pop');
+
+            // Set timeout for expiration (if user fails to react in time)
+            setTimeout(() => {
+                if (gameState.currentStimulus && !gameState.currentStimulus.responded) {
+                    handleStimulusTimeout();
+                }
+            }, cfg.timeLimit);
+        }
+
+        function handleStimulusTimeout() {
+            if (!gameState.currentStimulus || gameState.currentStimulus.responded) return;
+
+            const stim = gameState.currentStimulus;
+            stim.responded = true;
+
+            if (stim.type === 'DISTRACTOR') {
+                // Correctly Held / Resisted Impulse (No-Go Success!)
+                gameState.stats.noGoCorrect++;
+                gameState.score += 100;
+                showFeedback('✨ 冷靜！+100', 'text-emerald-500');
+            } else {
+                // Omission Error (Failed to click Go target)
+                gameState.stats.omissionErrors++;
+                playSound('error');
+                showFeedback('❌ 錯過反應！', 'text-rose-500');
+            }
+
+            document.getElementById('hudScore').innerText = `得分: ${gameState.score}`;
+            gameState.currentStimulus = null;
+            scheduleNextStimulus();
+        }
+
+        // Action Triggered via Touch/Click or Keyboard
+        function handleAction(actionType) { // 'FORWARD' or 'BACKWARD'
+            if (!gameState.active || !gameState.currentStimulus || gameState.currentStimulus.responded) return;
+
+            const stim = gameState.currentStimulus;
+            const rt = Date.now() - stim.startTime;
+            stim.responded = true;
+
+            // Trigger Cat Visual Animation
+            catAction = actionType;
+            catActionTimer = 15;
+
+            if (stim.type === 'DISTRACTOR') {
+                // Commission Error! User acted impulsively on distractor!
+                gameState.stats.commissionErrors++;
+                playSound('error');
+                showFeedback('⚠️ 衝動失誤！(勿按)', 'text-rose-600');
+            } else if ((stim.type === 'MOUSE' && actionType === 'FORWARD') || (stim.type === 'DOG' && actionType === 'BACKWARD')) {
+                // Correct Go Response!
+                gameState.stats.goCorrect++;
+                gameState.stats.reactionTimes.push(rt);
+                gameState.score += 150;
+                playSound('success');
+                showFeedback(`🌟 太讚了！ ${rt}ms`, 'text-emerald-500');
+            } else {
+                // Wrong direction press
+                playSound('error');
+                showFeedback('❌ 方向錯誤！', 'text-rose-500');
+            }
+
+            document.getElementById('hudScore').innerText = `得分: ${gameState.score}`;
+            gameState.currentStimulus = null;
+            scheduleNextStimulus();
+        }
+
+        function showFeedback(text, colorClass) {
+            const el = document.getElementById('feedbackText');
+            el.innerText = text;
+            el.className = `absolute top-6 font-black text-xl sm:text-2xl transition-all duration-200 pointer-events-none ${colorClass} opacity-100 scale-100`;
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'scale-75');
+            }, 600);
+        }
+
+        function gameLoop() {
+            if (!gameState.active) return;
+
+            catAnimFrame++;
+            if (catActionTimer > 0) {
+                catActionTimer--;
+                if (catActionTimer === 0) catAction = 'IDLE';
+            }
+
+            renderScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameState.active = false;
+            stopBGM();
+
+            if (gameState.timerId) clearInterval(gameState.timerId);
+            if (gameState.stimulusTimerId) clearTimeout(gameState.stimulusTimerId);
+
+            // Calculate Statistics
+            const stats = gameState.stats;
+            const noGoAcc = stats.noGoCount > 0 ? Math.round((stats.noGoCorrect / stats.noGoCount) * 100) : 100;
+            const goAcc = stats.goCount > 0 ? Math.round((stats.goCorrect / stats.goCount) * 100) : 100;
+            
+            const avgRt = stats.reactionTimes.length > 0 
+                ? Math.round(stats.reactionTimes.reduce((a, b) => a + b, 0) / stats.reactionTimes.length) 
+                : 0;
+
+            const totalErrors = stats.commissionErrors + stats.omissionErrors;
+
+            // Update Results Modal UI
+            document.getElementById('resNoGoAcc').innerText = `${noGoAcc}%`;
+            document.getElementById('resGoAcc').innerText = `${goAcc}%`;
+            document.getElementById('resAvgRt').innerText = `${avgRt} ms`;
+            document.getElementById('resErrors').innerText = `${totalErrors} 次`;
+            document.getElementById('resErrorDetail').innerText = `衝動誤觸 ${stats.commissionErrors} / 漏報 ${stats.omissionErrors}`;
+
+            // Award Cute Badge Based on Impulse Control Rate
+            let badgeText = '🏆 衝動控制大師';
+            let badgeClass = 'text-emerald-600 bg-emerald-50 border-emerald-200';
+
+            if (noGoAcc >= 90 && goAcc >= 85) {
+                badgeText = '👑 冷靜喵星人 (卓越表現)';
+            } else if (noGoAcc >= 75) {
+                badgeText = '🐱 專注好小貓 (表現優良)';
+                badgeClass = 'text-sky-600 bg-sky-50 border-sky-200';
+            } else {
+                badgeText = '🐾 急躁小貓咪 (再接再厲！)';
+                badgeClass = 'text-amber-600 bg-amber-50 border-amber-200';
+            }
+
+            const badgeEl = document.getElementById('resultBadge');
+            badgeEl.innerText = badgeText;
+            badgeEl.className = `text-sm font-bold mb-4 px-3 py-1 rounded-full border inline-block ${badgeClass}`;
+
+            // Show/Hide Next Level Button
+            const nextBtn = document.getElementById('nextLevelBtn');
+            if (selectedLevelIdx < LEVEL_CONFIGS.length - 1) {
+                nextBtn.style.display = 'block';
+            } else {
+                nextBtn.style.display = 'none';
+            }
+
+            // Switch Screen
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('resultScreen').classList.add('flex');
+        }
+
+        function nextLevel() {
+            if (selectedLevelIdx < LEVEL_CONFIGS.length - 1) {
+                selectedLevelIdx++;
+                initLevelGrid();
+                startGame();
+            }
+        }
+
+        function showMenu() {
+            gameState.active = false;
+            stopBGM();
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('menuScreen').classList.remove('hidden');
+            initLevelGrid();
+        }
+
+        /* --- Keyboard Listener Setup --- */
+        window.addEventListener('keydown', (e) => {
+            if (!gameState.active) return;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                handleAction('FORWARD');
+            } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                handleAction('BACKWARD');
+            }
+        });
+
+        /* --- Embed & View Mode Handler --- */
+        function checkEmbedMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const isEmbed = urlParams.get('embed') === 'true';
+
+            if (isEmbed) {
+                document.getElementById('headerBar').classList.add('hidden');
+                document.body.classList.remove('p-2', 'sm:p-4');
+                document.body.classList.add('p-1');
+            }
+        }
+
+        // Initialize on Load
+        window.onload = function() {
+            initLevelGrid();
+            checkEmbedMode();
+            renderScene();
+        };
+    </script>
+</body>
+</html>
